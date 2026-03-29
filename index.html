@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+  <title>ElianCare 🦁🐆 | Asistente de Voz Avanzado</title>
+  <!-- Google Fonts + Font Awesome + Chart.js -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Inter', sans-serif;
+      background: #EFF7FF;
+      color: #0B3B5F;
+      position: relative;
+      min-height: 100vh;
+    }
+    body::before {
+      content: "🦁🐆";
+      font-size: 140px;
+      opacity: 0.03;
+      position: fixed;
+      bottom: 10px;
+      right: 10px;
+      pointer-events: none;
+      z-index: 0;
+    }
+    .app-container { max-width: 1400px; margin: 0 auto; padding: 1rem 1.2rem 2rem; position: relative; z-index: 2; }
+    .hero {
+      background: linear-gradient(125deg, #0D47A1 0%, #1E88E5 100%);
+      border-radius: 2rem;
+      padding: 1.2rem 2rem;
+      margin-bottom: 2rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 15px 25px -8px rgba(0,0,0,0.2);
+      color: white;
+    }
+    .title-area h1 { font-size: 1.9rem; font-weight: 700; display: flex; align-items: center; gap: 12px; }
+    .voice-badge {
+      background: #FFB74D;
+      padding: 8px 18px;
+      border-radius: 60px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      color: #0D3B5E;
+      font-weight: bold;
+      cursor: pointer;
+      transition: 0.2s;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+    }
+    .voice-badge.listening { background: #E64A2E; color: white; animation: pulse 1s infinite; }
+    @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(230,74,46,0.5); } 70% { box-shadow: 0 0 0 12px rgba(230,74,46,0); } 100% { box-shadow: 0 0 0 0 rgba(230,74,46,0); } }
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 2rem; border-bottom: 2px solid #BBDEFB; padding-bottom: 6px; }
+    .tab-btn { background: transparent; border: none; padding: 12px 24px; font-weight: 600; border-radius: 40px; cursor: pointer; color: #1E5A8A; display: flex; gap: 8px; align-items: center; }
+    .tab-btn.active { background: #0D47A1; color: white; }
+    .tab-pane { display: none; animation: fade 0.2s ease; }
+    .tab-pane.active-pane { display: block; }
+    @keyframes fade { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+    .card { background: white; border-radius: 1.5rem; padding: 1.2rem 1.5rem; margin-bottom: 1.8rem; box-shadow: 0 5px 12px rgba(0,0,0,0.05); border: 1px solid #e2edf7; }
+    .card-title { font-size: 1.3rem; font-weight: 700; border-left: 5px solid #FFB74D; padding-left: 14px; margin-bottom: 1rem; display: flex; justify-content: space-between; align-items: center; }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px,1fr)); gap: 1rem; margin-bottom: 1rem; }
+    input, select, textarea { width: 100%; padding: 10px 14px; border-radius: 1rem; border: 1px solid #cbdbe0; font-family: 'Inter', sans-serif; }
+    button { background: #1E88E5; border: none; padding: 10px 18px; border-radius: 2rem; color: white; font-weight: 600; cursor: pointer; transition: 0.2s; }
+    .secondary { background: #FFB74D; color: #0D3B5E; }
+    .registro-item { background: #F6FBFE; border-radius: 1rem; padding: 0.8rem; margin-bottom: 0.8rem; display: flex; justify-content: space-between; flex-wrap: wrap; align-items: center; }
+    .badge-type { background: #0D47A1; color: white; border-radius: 30px; padding: 4px 12px; font-size: 0.7rem; }
+    .image-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px,1fr)); gap: 1rem; }
+    .image-card { background: #f5f9ff; border-radius: 1rem; overflow: hidden; text-align: center; cursor: pointer; }
+    .image-card img { width: 100%; height: 130px; object-fit: cover; }
+    .modal { display: none; position: fixed; top:0; left:0; width:100%; height:100%; background: rgba(0,0,0,0.8); justify-content: center; align-items: center; z-index: 1000; }
+    .modal img { max-width: 90%; max-height: 90%; border-radius: 1rem; }
+    .flex-between { display: flex; justify-content: space-between; align-items: center; }
+    .delete-btn { color: #c44536; background: none; font-size: 1.2rem; padding: 0 8px; }
+    @media (max-width: 700px) { .hero { flex-direction: column; text-align: center; gap: 12px; } .tabs { justify-content: center; } .tab-btn { padding: 8px 16px; font-size: 0.8rem; } }
+  </style>
+</head>
+<body>
+<div class="app-container">
+  <div class="hero">
+    <div class="title-area"><h1><i class="fas fa-baby-carriage"></i> ElianCare 🦁🐆</h1><p><i class="fas fa-microphone-alt"></i> Asistente de voz inteligente · Reconoce alimentación, pañal, sueño, salud, citas</p></div>
+    <div id="voiceTrigger" class="voice-badge"><i class="fas fa-microphone-alt"></i> <span>Asistente por voz</span> <i class="fas fa-robot"></i></div>
+  </div>
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="dashboard"><i class="fas fa-chart-line"></i> Dashboard</button>
+    <button class="tab-btn" data-tab="actividades"><i class="fas fa-utensils"></i> Actividades</button>
+    <button class="tab-btn" data-tab="salud"><i class="fas fa-thermometer-half"></i> Salud</button>
+    <button class="tab-btn" data-tab="citas"><i class="fas fa-calendar-check"></i> Citas</button>
+    <button class="tab-btn" data-tab="galeria"><i class="fas fa-camera"></i> Galería</button>
+    <button class="tab-btn" data-tab="datos"><i class="fas fa-database"></i> Datos / CSV</button>
+  </div>
+  <!-- PANELES (contenido similar al anterior pero se renderiza dinámicamente) -->
+  <div id="dashboardPane" class="tab-pane active-pane"><div class="card"><div class="card-title">📊 Resumen de Elian</div><div id="dashboardResumen"></div><canvas id="pesoChart" width="400" height="200" style="max-height:220px;"></canvas></div></div>
+  <div id="actividadesPane" class="tab-pane"><div class="card"><div class="card-title">🍼 Alimentación</div><div class="form-grid"><input type="datetime-local" id="alimFecha"><select id="alimTipo"><option value="leche_materna">Leche materna</option><option value="formula">Fórmula</option><option value="mixta">Mixta</option></select><input type="number" id="alimCantidad" placeholder="Cantidad (ml/oz)"><textarea id="alimNotas" placeholder="Notas"></textarea></div><button id="btnAddAlimentacion">Registrar</button></div>
+    <div class="card"><div class="card-title">🧷 Pañal</div><div class="form-grid"><input type="datetime-local" id="pañalFecha"><select id="pañalTipo"><option value="pipi">Pipí</option><option value="popo">Popó</option><option value="ambos">Ambos</option></select><textarea id="pañalObs" placeholder="Observaciones"></textarea></div><button id="btnAddPañal">Registrar</button></div>
+    <div class="card"><div class="card-title">😴 Sueño</div><div class="form-grid"><input type="datetime-local" id="sueñoInicio" placeholder="Inicio"><input type="datetime-local" id="sueñoFin" placeholder="Fin"></div><button id="btnAddSueño">Registrar</button></div>
+    <div class="card"><div class="card-title">📜 Historial Actividades</div><div id="listaActividades"></div></div>
+  </div>
+  <div id="saludPane" class="tab-pane"><div class="card"><div class="card-title">🌡️ Temperatura</div><div class="form-grid"><input type="datetime-local" id="tempFecha"><input type="number" id="tempValor" step="0.1" placeholder="°C"><select id="tempUbicacion"><option>Axilar</option><option>Rectal</option></select><textarea id="tempNotas" placeholder="Notas"></textarea></div><button id="btnAddTemp">Registrar</button></div>
+    <div class="card"><div class="card-title">⚖️ Peso</div><div class="form-grid"><input type="date" id="pesoFecha"><input type="number" id="pesoValor" step="0.01" placeholder="kg"></div><button id="btnAddPeso">Registrar</button><div id="listaPesos"></div></div>
+    <div class="card"><div class="card-title">💊 Medicamentos</div><div class="form-grid"><input type="text" id="medNombre" placeholder="Nombre"><input type="text" id="medDosis" placeholder="Dosis"><input type="datetime-local" id="medFechaHora"><input type="number" id="medDuracion" placeholder="Días duración"></div><button id="btnAddMedicamento">Agregar</button><div id="listaMedicamentos"></div></div>
+  </div>
+  <div id="citasPane" class="tab-pane"><div class="card"><div class="card-title">📅 Cita médica</div><div class="form-grid"><input type="datetime-local" id="citaFecha"><input type="text" id="citaEspecialidad" placeholder="Especialidad"><input type="text" id="citaMedico" placeholder="Médico"><input type="text" id="citaUbicacion" placeholder="Ubicación"><textarea id="citaNotas" placeholder="Notas"></textarea></div><button id="btnAddCita">Agendar</button><div id="listaCitas"></div></div></div>
+  <div id="galeriaPane" class="tab-pane"><div class="card"><div class="card-title">🖼️ Galería</div><input type="file" id="imgUpload" accept="image/jpeg,image/png"><input type="text" id="imgTitulo" placeholder="Título"><input type="date" id="imgFecha"><textarea id="imgDesc" placeholder="Descripción"></textarea><button id="btnAddImage">Guardar imagen</button><div id="galeriaGrid" class="image-grid"></div></div></div>
+  <div id="datosPane" class="tab-pane"><div class="card"><div class="card-title">📁 Exportar / Perfil</div><button id="exportAllCSV" class="secondary"><i class="fas fa-download"></i> Exportar todos los datos</button><button id="resetAllData" style="background:#a94442;">Restablecer demo</button><hr><h3>Perfil de Elian</h3><input type="text" id="bebeNombre" placeholder="Nombre" value="Elian"><input type="date" id="bebeNacimiento"><button id="guardarPerfil">Guardar</button><p id="edadMostrada"></p></div></div>
+  </div>
+</div>
+<div id="imageModal" class="modal"><img id="modalImg"><span style="position:absolute; top:20px; right:30px; color:white; font-size:40px; cursor:pointer;" onclick="closeModal()">&times;</span></div>
+
+<script>
+  // -------------------- DATA MODEL --------------------
+  let db = { actividades: [], salud: { temperaturas: [], pesos: [] }, medicamentos: [], citas: [], imagenes: [], perfil: { nombre: "Elian", nacimiento: "2023-01-01" } };
+  const STORAGE = { act: "elian_act", temp: "elian_temp", peso: "elian_peso", med: "elian_med", citas: "elian_citas", img: "elian_img", perfil: "elian_perfil" };
+  function loadData() {
+    db.actividades = JSON.parse(localStorage.getItem(STORAGE.act) || "[]");
+    db.salud.temperaturas = JSON.parse(localStorage.getItem(STORAGE.temp) || "[]");
+    db.salud.pesos = JSON.parse(localStorage.getItem(STORAGE.peso) || "[]");
+    db.medicamentos = JSON.parse(localStorage.getItem(STORAGE.med) || "[]");
+    db.citas = JSON.parse(localStorage.getItem(STORAGE.citas) || "[]");
+    db.imagenes = JSON.parse(localStorage.getItem(STORAGE.img) || "[]");
+    const p = localStorage.getItem(STORAGE.perfil); if(p) db.perfil = JSON.parse(p);
+    if(db.actividades.length===0) insertDemo();
+    saveAll();
+  }
+  function insertDemo() {
+    db.actividades.push({ id: Date.now(), tipo:"alimentacion", subtipo:"leche_materna", fechaHora:new Date().toISOString(), cantidad:90, notas:"Demo" });
+    db.salud.pesos.push({ id: Date.now()+1, fecha:new Date().toISOString().slice(0,10), peso:6.8 });
+    db.citas.push({ id: Date.now()+2, fechaHora:new Date(Date.now()+86400000*2).toISOString(), especialidad:"Pediatría", medico:"Dra. Gómez", ubicacion:"Consultorio", notas:"" });
+    saveAll();
+  }
+  function saveAll() {
+    localStorage.setItem(STORAGE.act, JSON.stringify(db.actividades));
+    localStorage.setItem(STORAGE.temp, JSON.stringify(db.salud.temperaturas));
+    localStorage.setItem(STORAGE.peso, JSON.stringify(db.salud.pesos));
+    localStorage.setItem(STORAGE.med, JSON.stringify(db.medicamentos));
+    localStorage.setItem(STORAGE.citas, JSON.stringify(db.citas));
+    localStorage.setItem(STORAGE.img, JSON.stringify(db.imagenes));
+    localStorage.setItem(STORAGE.perfil, JSON.stringify(db.perfil));
+  }
+  function genId() { return Date.now() + Math.floor(Math.random()*10000); }
+  // Render functions (resumidas)
+  function renderAll() { renderActividades(); renderSaludPeso(); renderMedicamentos(); renderCitas(); renderGaleria(); renderDashboard(); actualizarEdad(); }
+  function renderActividades() { let cont = document.getElementById("listaActividades"); if(!cont) return; let html = ""; [...db.actividades].sort((a,b)=>new Date(b.fechaHora||b.inicio)-new Date(a.fechaHora||a.inicio)).forEach(a=>{ if(a.tipo==="alimentacion") html+=`<div class="registro-item"><div>🍼 ${a.subtipo} ${new Date(a.fechaHora).toLocaleString()} ${a.cantidad? a.cantidad+"ml":""} ${a.notas? "📝"+a.notas:""}</div><div><button class="delete-btn" onclick="deleteActividad(${a.id})"><i class="fas fa-trash"></i></button></div></div>`; else if(a.tipo==="pañal") html+=`<div class="registro-item"><div>🧷 Pañal ${a.tipoPañal} ${new Date(a.fechaHora).toLocaleString()} ${a.notas||""}</div><div><button class="delete-btn" onclick="deleteActividad(${a.id})"><i class="fas fa-trash"></i></button></div></div>`; else if(a.tipo==="sueño") html+=`<div class="registro-item"><div>😴 Sueño ${new Date(a.inicio).toLocaleTimeString()} - ${new Date(a.fin).toLocaleTimeString()} (${a.duracion} min)</div><div><button class="delete-btn" onclick="deleteActividad(${a.id})"><i class="fas fa-trash"></i></button></div></div>`; }); cont.innerHTML = html||"<p>Sin registros</p>"; }
+  window.deleteActividad = (id)=>{ db.actividades = db.actividades.filter(a=>a.id!==id); saveAll(); renderAll(); };
+  function renderSaludPeso() { let div = document.getElementById("listaPesos"); if(div){ let html="<h4>Historial peso</h4>"; db.salud.pesos.forEach(p=>{ html+=`<div class="registro-item"><div>📅 ${p.fecha} → ${p.peso} kg</div><div><button class="delete-btn" onclick="deletePeso(${p.id})"><i class="fas fa-trash"></i></button></div></div>`; }); div.innerHTML = html; } }
+  window.deletePeso = (id)=>{ db.salud.pesos = db.salud.pesos.filter(p=>p.id!==id); saveAll(); renderAll(); };
+  function renderMedicamentos() { let div = document.getElementById("listaMedicamentos"); if(div){ let html=""; db.medicamentos.forEach(m=>{ html+=`<div class="registro-item"><div>💊 ${m.nombre} ${m.dosis} ${new Date(m.fechaHora).toLocaleString()} (${m.duracionDias}d) ${m.administrado?"✅":"⏳"}</div><div><button onclick="toggleMed(${m.id})">✅</button><button class="delete-btn" onclick="deleteMed(${m.id})"><i class="fas fa-trash"></i></button></div></div>`; }); div.innerHTML = html; } }
+  window.toggleMed = (id)=>{ let m=db.medicamentos.find(m=>m.id===id); if(m) m.administrado=!m.administrado; saveAll(); renderAll(); };
+  window.deleteMed = (id)=>{ db.medicamentos = db.medicamentos.filter(m=>m.id!==id); saveAll(); renderAll(); };
+  function renderCitas() { let div = document.getElementById("listaCitas"); if(div){ let html=""; db.citas.forEach(c=>{ html+=`<div class="registro-item"><div>📌 ${c.especialidad} - ${c.medico} ${new Date(c.fechaHora).toLocaleString()} ${c.ubicacion}</div><div><button class="delete-btn" onclick="deleteCita(${c.id})"><i class="fas fa-trash"></i></button></div></div>`; }); div.innerHTML = html; } }
+  window.deleteCita = (id)=>{ db.citas = db.citas.filter(c=>c.id!==id); saveAll(); renderAll(); };
+  function renderGaleria() { let div = document.getElementById("galeriaGrid"); if(div){ let html=""; db.imagenes.forEach(img=>{ html+=`<div class="image-card" onclick="openModal('${img.dataURL}')"><img src="${img.dataURL}"><div><b>${img.titulo}</b><br>${img.fecha}</div></div>`; }); div.innerHTML = html||"<p>Sin imágenes</p>"; } }
+  window.openModal = (src)=>{ document.getElementById("modalImg").src=src; document.getElementById("imageModal").style.display="flex"; };
+  window.closeModal = ()=>{ document.getElementById("imageModal").style.display="none"; };
+  let pesoChart = null;
+  function renderDashboard() { let cont = document.getElementById("dashboardResumen"); let ultimas = [...db.actividades].slice(0,4); let html="<ul>"; ultimas.forEach(a=>{ if(a.tipo==="alimentacion") html+=`<li>🍼 ${a.subtipo} ${new Date(a.fechaHora).toLocaleString()}</li>`; else if(a.tipo==="pañal") html+=`<li>🧷 Pañal ${a.tipoPañal} ${new Date(a.fechaHora).toLocaleString()}</li>`; }); html+="</ul>"; let prox = db.citas.filter(c=>new Date(c.fechaHora)>new Date()).sort((a,b)=>new Date(a.fechaHora)-new Date(b.fechaHora))[0]; let ultPeso = [...db.salud.pesos].sort((a,b)=>new Date(b.fecha)-new Date(a.fecha))[0]; cont.innerHTML = `<div>🕒 Últimas: ${html}</div><div>📅 Próxima cita: ${prox?`${prox.especialidad} ${new Date(prox.fechaHora).toLocaleDateString()}`:"Ninguna"}</div><div>⚖️ Último peso: ${ultPeso?`${ultPeso.peso} kg`:"-"}</div>`; const ctx = document.getElementById('pesoChart')?.getContext('2d'); if(ctx){ const sorted = [...db.salud.pesos].sort((a,b)=>new Date(a.fecha)-new Date(b.fecha)); if(pesoChart) pesoChart.destroy(); pesoChart = new Chart(ctx, { type:'line', data:{ labels:sorted.map(p=>p.fecha), datasets:[{ label:'Peso (kg)', data:sorted.map(p=>p.peso), borderColor:'#0D47A1' }] } }); } }
+  function actualizarEdad() { let nac = new Date(db.perfil.nacimiento); let hoy = new Date(); let meses = (hoy.getFullYear()-nac.getFullYear())*12 + hoy.getMonth()-nac.getMonth(); if(hoy.getDate()<nac.getDate()) meses--; document.getElementById("edadMostrada").innerHTML = `Edad: ${meses} meses (${db.perfil.nombre})`; }
+
+  // -------------------- ASISTENTE DE VOZ AVANZADO --------------------
+  let recognition, listening = false;
+  const voiceBtn = document.getElementById("voiceTrigger");
+  function initVoice() { if(!('webkitSpeechRecognition' in window)){ voiceBtn.style.opacity=0.5; alert("Navegador no soporta reconocimiento de voz"); return; } const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition; recognition = new SpeechRecognition(); recognition.lang = 'es-ES'; recognition.continuous = false; recognition.interimResults = false; recognition.onresult = (e) => { const texto = e.results[0][0].transcript; voiceBtn.classList.remove("listening"); listening=false; voiceBtn.innerHTML = '<i class="fas fa-microphone-alt"></i> <span>Asistente por voz</span> <i class="fas fa-robot"></i>'; procesarComandoVoz(texto); }; recognition.onerror = () => { voiceBtn.classList.remove("listening"); listening=false; alert("Error de micrófono"); }; recognition.onend = () => { if(listening){ voiceBtn.classList.remove("listening"); listening=false; } }; }
+  function startVoice() { if(!recognition) initVoice(); if(listening) return; try{ recognition.start(); listening=true; voiceBtn.classList.add("listening"); voiceBtn.innerHTML = '<i class="fas fa-stop"></i> Escuchando...'; }catch(e){ alert("No se pudo iniciar"); } }
+  voiceBtn.onclick = () => { if(listening) recognition?.abort(); else startVoice(); };
+
+  // Función principal de interpretación
+  function procesarComandoVoz(texto) {
+    let lower = texto.toLowerCase();
+    // Extraer fecha/hora (hoy a las X, mañana, etc.)
+    let fechaBase = new Date();
+    if(lower.includes("mañana")) fechaBase.setDate(fechaBase.getDate()+1);
+    if(lower.includes("ayer")) fechaBase.setDate(fechaBase.getDate()-1);
+    let horaExtraida = extraerHora(lower, fechaBase);
+    let fechaHora = horaExtraida || fechaBase;
+    
+    // 1. DETECTAR PAÑAL
+    if(lower.includes("pañal") || lower.includes("baño") || lower.includes("pipí") || lower.includes("popó") || lower.includes("hizo del baño")){
+      let tipo = "pipi";
+      if(lower.includes("popó") || lower.includes("popo")) tipo="popo";
+      if(lower.includes("ambos")) tipo="ambos";
+      let notas = `Voz: ${texto}`;
+      db.actividades.push({ id:genId(), tipo:"pañal", tipoPañal:tipo, fechaHora:fechaHora.toISOString(), notas });
+      saveAll(); renderAll();
+      alert(`✅ Pañal (${tipo}) registrado a las ${fechaHora.toLocaleTimeString()}`);
+      return;
+    }
+    // 2. ALIMENTACIÓN
+    if(lower.includes("leche") || lower.includes("fórmula") || lower.includes("alimentación") || lower.includes("tomó") || lower.includes("mamó")){
+      let subtipo = "leche_materna";
+      if(lower.includes("fórmula")) subtipo="formula";
+      if(lower.includes("mixta")) subtipo="mixta";
+      let cantidad = extraerCantidad(lower);
+      let notas = `Voz: ${texto}`;
+      db.actividades.push({ id:genId(), tipo:"alimentacion", subtipo, fechaHora:fechaHora.toISOString(), cantidad, notas });
+      saveAll(); renderAll();
+      alert(`✅ Alimentación (${subtipo}) registrada ${cantidad?cantidad+"ml":""} a las ${fechaHora.toLocaleTimeString()}`);
+      return;
+    }
+    // 3. SUEÑO (dormir, siesta, desde las X hasta las Y)
+    if(lower.includes("sueño") || lower.includes("durmió") || lower.includes("siesta") || lower.includes("descanso")){
+      let matchRango = lower.match(/(?:desde|de|a partir de) (?:las )?(\d{1,2})(?::(\d{2}))?\s*(am|pm)?\s*(?:hasta|a|a las) (?:las )?(\d{1,2})(?::(\d{2}))?\s*(am|pm)?/i);
+      if(matchRango){
+        let inicioH = parseInt(matchRango[1]), inicioM = matchRango[2]?parseInt(matchRango[2]):0;
+        let finH = parseInt(matchRango[4]), finM = matchRango[5]?parseInt(matchRango[5]):0;
+        let inicioDate = new Date(fechaBase); inicioDate.setHours(inicioH, inicioM, 0);
+        let finDate = new Date(fechaBase); finDate.setHours(finH, finM, 0);
+        if(finDate < inicioDate) finDate.setDate(finDate.getDate()+1);
+        let duracion = (finDate - inicioDate)/60000;
+        db.actividades.push({ id:genId(), tipo:"sueño", inicio:inicioDate.toISOString(), fin:finDate.toISOString(), duracion });
+        saveAll(); renderAll();
+        alert(`✅ Sueño registrado: desde ${inicioDate.toLocaleTimeString()} hasta ${finDate.toLocaleTimeString()} (${duracion} min)`);
+        return;
+      } else alert("No entendí el horario del sueño. Ej: 'durmió desde las 10am hasta las 11:30am'");
+      return;
+    }
+    // 4. TEMPERATURA
+    let tempMatch = lower.match(/temperatura\s*(\d{1,2}(?:\.\d)?)/i);
+    if(tempMatch || lower.includes("fiebre")){
+      let valor = tempMatch ? parseFloat(tempMatch[1]) : null;
+      if(!valor){ alert("Indica la temperatura, ej: 'temperatura 36.5'"); return; }
+      db.salud.temperaturas.push({ id:genId(), fechaHora:fechaHora.toISOString(), valor, ubicacion:"Axilar", notas:`Voz: ${texto}` });
+      saveAll(); renderAll();
+      alert(`✅ Temperatura ${valor}°C registrada a las ${fechaHora.toLocaleTimeString()}`);
+      return;
+    }
+    // 5. PESO
+    let pesoMatch = lower.match(/peso\s*(\d{1,2}(?:\.\d)?)\s*(?:kg|kilos)/i);
+    if(pesoMatch){
+      let pesoVal = parseFloat(pesoMatch[1]);
+      db.salud.pesos.push({ id:genId(), fecha:fechaHora.toISOString().slice(0,10), peso:pesoVal, notas:`Voz: ${texto}` });
+      saveAll(); renderAll();
+      alert(`✅ Peso ${pesoVal} kg registrado`);
+      return;
+    }
+    // 6. MEDICAMENTO
+    if(lower.includes("medicamento") || lower.includes("jarabe") || lower.includes("dosis")){
+      let nombreMatch = lower.match(/medicamento\s+([a-záéíóúñ\s]+?)(?:\s+dosis|\s+a\s+las|\s+de\s+)/i);
+      let dosisMatch = lower.match(/dosis\s+(\d+(?:\.\d)?)\s*(ml|mg|cc)/i);
+      let nombre = nombreMatch ? nombreMatch[1].trim() : "Medicamento";
+      let dosis = dosisMatch ? `${dosisMatch[1]} ${dosisMatch[2]}` : "dosis no especificada";
+      db.medicamentos.push({ id:genId(), nombre, dosis, fechaHora:fechaHora.toISOString(), duracionDias:1, administrado:false });
+      saveAll(); renderAll();
+      alert(`✅ Medicamento "${nombre}" (${dosis}) registrado`);
+      return;
+    }
+    // 7. CITA MÉDICA
+    if(lower.includes("cita") || lower.includes("consulta") || lower.includes("pediatra")){
+      let especialidad = "Pediatría";
+      if(lower.includes("odontólogo")) especialidad="Odontología";
+      if(lower.includes("oftalmólogo")) especialidad="Oftalmología";
+      let medico = "Médico";
+      let medicoMatch = lower.match(/con (?:el|la) (?:doctor|dra?)\.?\s*([a-záéíóúñ]+)/i);
+      if(medicoMatch) medico = medicoMatch[1];
+      db.citas.push({ id:genId(), fechaHora:fechaHora.toISOString(), especialidad, medico, ubicacion:"Consultorio", notas:`Voz: ${texto}` });
+      saveAll(); renderAll();
+      alert(`✅ Cita con ${especialidad} (${medico}) agendada para ${fechaHora.toLocaleString()}`);
+      return;
+    }
+    alert(`❌ No reconocí el comando: "${texto}". Ejemplos: "pañal popó a las 9am", "leche materna 120ml", "peso 7.2kg", "temperatura 37", "medicamento apiretal 2ml", "cita con pediatra mañana a las 10am"`);
+  }
+
+  // Helper: extraer cantidad numérica (ml/oz)
+  function extraerCantidad(texto){
+    let match = texto.match(/(\d+)\s*(ml|cc|onzas)/i);
+    return match ? parseInt(match[1]) : null;
+  }
+  // Helper: extraer hora exacta del texto y devolver objeto Date ajustado
+  function extraerHora(texto, fechaBase){
+    let horaMatch = texto.match(/(?:a las|alas|a la|las)\s*(\d{1,2})(?::(\d{2}))?\s*(am|pm)?/i);
+    if(horaMatch){
+      let horas = parseInt(horaMatch[1]);
+      let minutos = horaMatch[2] ? parseInt(horaMatch[2]) : 0;
+      let ampm = horaMatch[3] ? horaMatch[3].toLowerCase() : null;
+      if(ampm === "pm" && horas<12) horas+=12;
+      if(ampm === "am" && horas===12) horas=0;
+      let nuevaFecha = new Date(fechaBase);
+      nuevaFecha.setHours(horas, minutos, 0, 0);
+      return nuevaFecha;
+    }
+    return null;
+  }
+
+  // -------------------- FORMULARIOS (sincronización) --------------------
+  document.getElementById("btnAddAlimentacion")?.addEventListener("click",()=>{ let fecha=document.getElementById("alimFecha").value; if(!fecha) return; db.actividades.push({ id:genId(), tipo:"alimentacion", subtipo:document.getElementById("alimTipo").value, fechaHora:new Date(fecha).toISOString(), cantidad:document.getElementById("alimCantidad").value, notas:document.getElementById("alimNotas").value }); saveAll(); renderAll(); });
+  document.getElementById("btnAddPañal")?.addEventListener("click",()=>{ let fecha=document.getElementById("pañalFecha").value; if(!fecha) return; db.actividades.push({ id:genId(), tipo:"pañal", tipoPañal:document.getElementById("pañalTipo").value, fechaHora:new Date(fecha).toISOString(), notas:document.getElementById("pañalObs").value }); saveAll(); renderAll(); });
+  document.getElementById("btnAddSueño")?.addEventListener("click",()=>{ let ini=document.getElementById("sueñoInicio").value, fin=document.getElementById("sueñoFin").value; if(!ini||!fin) return; let duracion=(new Date(fin)-new Date(ini))/60000; db.actividades.push({ id:genId(), tipo:"sueño", inicio:new Date(ini).toISOString(), fin:new Date(fin).toISOString(), duracion }); saveAll(); renderAll(); });
+  document.getElementById("btnAddTemp")?.addEventListener("click",()=>{ let f=document.getElementById("tempFecha").value; if(!f) return; db.salud.temperaturas.push({ id:genId(), fechaHora:new Date(f).toISOString(), valor:document.getElementById("tempValor").value, ubicacion:document.getElementById("tempUbicacion").value, notas:document.getElementById("tempNotas").value }); saveAll(); renderAll(); });
+  document.getElementById("btnAddPeso")?.addEventListener("click",()=>{ let fecha=document.getElementById("pesoFecha").value, peso=document.getElementById("pesoValor").value; if(!fecha||!peso) return; db.salud.pesos.push({ id:genId(), fecha, peso:parseFloat(peso), notas:"" }); saveAll(); renderAll(); });
+  document.getElementById("btnAddMedicamento")?.addEventListener("click",()=>{ db.medicamentos.push({ id:genId(), nombre:document.getElementById("medNombre").value, dosis:document.getElementById("medDosis").value, fechaHora:new Date(document.getElementById("medFechaHora").value).toISOString(), duracionDias:parseInt(document.getElementById("medDuracion").value)||1, administrado:false }); saveAll(); renderAll(); });
+  document.getElementById("btnAddCita")?.addEventListener("click",()=>{ db.citas.push({ id:genId(), fechaHora:new Date(document.getElementById("citaFecha").value).toISOString(), especialidad:document.getElementById("citaEspecialidad").value, medico:document.getElementById("citaMedico").value, ubicacion:document.getElementById("citaUbicacion").value, notas:document.getElementById("citaNotas").value }); saveAll(); renderAll(); });
+  document.getElementById("btnAddImage")?.addEventListener("click",()=>{ let file=document.getElementById("imgUpload").files[0]; if(!file) return; let reader=new FileReader(); reader.onload=e=>{ db.imagenes.push({ id:genId(), titulo:document.getElementById("imgTitulo").value, fecha:document.getElementById("imgFecha").value, descripcion:document.getElementById("imgDesc").value, dataURL:e.target.result }); saveAll(); renderAll(); }; reader.readAsDataURL(file); });
+  document.getElementById("exportAllCSV")?.addEventListener("click",()=>{ let all=[["Tipo","Detalle","Fecha"]]; db.actividades.forEach(a=>all.push([a.tipo,JSON.stringify(a),a.fechaHora||a.inicio])); let csv=all.map(r=>r.join(",")).join("\n"); let blob=new Blob([csv],{type:"text/csv"}); let a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="elian_datos.csv"; a.click(); });
+  document.getElementById("resetAllData")?.addEventListener("click",()=>{ if(confirm("Borrar todos los datos?")){ localStorage.clear(); loadData(); renderAll(); alert("Datos reiniciados con demo"); } });
+  document.getElementById("guardarPerfil")?.addEventListener("click",()=>{ db.perfil.nombre=document.getElementById("bebeNombre").value; db.perfil.nacimiento=document.getElementById("bebeNacimiento").value; saveAll(); actualizarEdad(); renderDashboard(); });
+  // tabs
+  document.querySelectorAll(".tab-btn").forEach(btn=>{ btn.addEventListener("click",()=>{ document.querySelectorAll(".tab-btn").forEach(b=>b.classList.remove("active")); btn.classList.add("active"); let id=btn.dataset.tab; document.querySelectorAll(".tab-pane").forEach(p=>p.classList.remove("active-pane")); document.getElementById(id+"Pane").classList.add("active-pane"); if(id==="galeria") renderGaleria(); if(id==="dashboard") renderDashboard(); }); });
+  function init(){ loadData(); renderAll(); document.getElementById("bebeNacimiento").value=db.perfil.nacimiento; document.getElementById("bebeNombre").value=db.perfil.nombre; actualizarEdad(); initVoice(); }
+  init();
+</script>
+</body>
+</html>
